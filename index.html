@@ -32,8 +32,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <section id="intro">
  <h1>Le Castellas, de la ruine à la ville</h1>
  <p>Murviel-lès-Montpellier, capitale des Samnagenses. Survole la ville de l'an 10, puis descends y marcher dans la peau d'un habitant.</p>
- <button class="go" id="go" disabled>Construction de la ville…</button>
- <button class="go2" id="goW" disabled>Je suis sur place, au forum</button>
+ <button class="go" id="go" hidden disabled>Construction de la ville…</button>
+ <button class="go" id="goW" disabled>Construction de la ville…</button>
+ <p style="margin:18px 0 0">Ou visite à distance :</p>
+ <div id="gx"><button id="gF" disabled>Film en drone</button><button id="gP" disabled>À pied</button><button id="gD" disabled>Drone libre</button></div>
 </section>
 <style>
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -92,7 +94,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 html.xr,html.xr body{background:transparent!important}
 #wxr{margin:0 auto;max-width:640px;font-size:14px;font-weight:700}
 #wgps{margin:0 auto;max-width:640px;font-size:14px}
+#gx{display:flex;gap:8px;margin-top:12px;width:100%}#gx button{flex:1;padding:10px 6px;border-radius:6px;border:2px solid #fff8ec99;background:#1d1a2266;font-size:16px;font-weight:500}#gx button:disabled{opacity:.5}
+#hm{z-index:2;position:fixed;left:12px;top:max(12px,env(safe-area-inset-top));padding:0 14px;border-radius:22px;background:#1d1a22c4;font-size:15px;font-weight:500}
 </style>
+<button id="hm" hidden>Accueil</button>
 <video id="vid" playsinline muted autoplay hidden></video>
 <div id="win" hidden>
  <div id="wp"></div>
@@ -922,52 +927,56 @@ const KEY='castellas-regard2';try{const o=JSON.parse(localStorage.getItem(KEY)||
 const REF=[-24,-16.4],PGA=[-24.7,-16.4],PDR=[34.2,-16.4],PFA=[6.68,-16.4],GEOR={lon:3.7340533,lat:43.6091422},CAPM=1.55*Math.PI/180;
 const geoF=(lon,lat)=>{const E=(lon-GEOR.lon)*80605,N=(lat-GEOR.lat)*111130;return[REF[0]+E*.719+N*.695,REF[1]+E*.695-N*.719]};
 /* mélange maquette / réel : la vidéo passe devant, ou en réalité augmentée la maquette devient transparente */
-const mixV=a=>{$('vid').style.opacity=a;$('c').style.opacity=FN.xs?1-a:''};
+const ADV=location.search.includes('reglages'),mixV=a=>{$('vid').style.opacity=a;$('c').style.opacity=FN.xs?1-a:''};
 const winAnc=()=>{FN.base=[FN.pu,FN.pw];FN.tu=FN.pu;FN.tw=FN.pw;FN.x0=FN.xp?FN.xp.clone():null;FN.anc=FN.gps&&!FN.far?[FN.gps.u,FN.gps.w]:null};
 const winFov=()=>{if(FN.xs&&FN.xfov)return FN.xfov;const a=71/FN.zoom*Math.PI/180;return(innerHeight>=innerWidth?a:2*Math.atan(Math.tan(a/2)*innerHeight/innerWidth))*180/Math.PI};
 const Q1=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),AX=V(0,0,1),AY=V(0,1,0),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* angles du téléphone → regard : nord = -z, est = +x, haut = +y */
 function winOri(al,be,ga){const d=Math.PI/180,o=(screen.orientation?.angle??window.orientation??0)*d;return new T.Quaternion().setFromEuler(new T.Euler(be*d,al*d,-ga*d,'YXZ')).multiply(Q1).multiply(new T.Quaternion().setFromAxisAngle(AX,-o))}
 const fwd=q=>V(0,0,-1).applyQuaternion(q),yawOf=q=>{const f=fwd(q);return Math.abs(f.y)>.85?null:Math.atan2(-f.x,-f.z)};
-function winComp(){if(FN.lock||!FN.rel||!FN.abs)return;const a=yawOf(FN.abs),b=yawOf(FN.rel);if(a==null||b==null)return;const c=wrap(a-b-CAPM);FN.comp=FN.comp==null?c:FN.comp+wrap(c-FN.comp)*.12}
-function onRel(e){if(FN.xs||e.alpha==null||e.beta==null)return;FN.seen=performance.now();FN.rel=winOri(e.alpha,e.beta,e.gamma);if(FN.late){FN.late=false;FN.slab=true;winPhase(-1)}const ch=e.webkitCompassHeading;if(ch>=0)FN.abs=winOri(360-ch,e.beta,e.gamma);else if(e.absolute)FN.abs=FN.rel;winComp()}
+function winComp(){if(!FN.rel||!FN.abs)return;const a=yawOf(FN.abs),b=yawOf(FN.rel);if(a==null||b==null)return;const c=wrap(a-b-CAPM);if(FN.lock)return;FN.comp=FN.comp==null?c:FN.comp+wrap(c-FN.comp)*.12}
+function onRel(e){if(FN.xs||e.alpha==null||e.beta==null)return;FN.seen=performance.now();FN.rel=winOri(e.alpha,e.beta,e.gamma);if(FN.late){FN.late=false;FN.slab=true;winPhase(1)}const ch=e.webkitCompassHeading;if(ch>=0)FN.abs=winOri(360-ch,e.beta,e.gamma);else if(e.absolute)FN.abs=FN.rel;winComp()}
 function onAbs(e){if(e.alpha==null||e.beta==null)return;FN.abs=winOri(e.alpha,e.beta,e.gamma);if(!FN.seen&&!FN.xs){FN.rel=FN.abs;FN.comp=0}else winComp()}
 const wsay=(a,b)=>{$('wt').hidden=!a;$('wt').children[0].textContent=a||'';$('wt').children[1].textContent=b||''};
 const winGround=()=>{const p=F(FN.pu,0,FN.pw);me.x=p.x;me.z=p.z;return era>.5?ground(p.x,p.z):h(p.x,p.z)};
-function winPhase(n){FN.phase=n;FN.lock=n>1;eraT=n>2?1:0;clearTimeout(winPhase.t);const v=$('vid');$('wx').hidden=n<0||n>1;$('wsk').hidden=n>1;$('wsk').textContent=n<0?'Je suis ailleurs':'Sans visée';$('ws').hidden=n<2;$('wk').hidden=n<2||!!FN.xs;$('wl').hidden=!(strm||FN.xs)||n<2;if(n==3)$('wo').value=30;if(n==2)$('wo').value=50;
- $('wm').textContent=['Je suis sur la dalle','Viser le poteau de gauche',FN.slab?'Viser le poteau d\'en face':'Viser le poteau de droite','C\'est aligné','Voir aujourd\'hui'][n+1];if(n<0)wsay('Trouve la dalle','Au milieu de l\'esplanade, face aux tentes, une dalle carrée d\'un mètre est posée seule dans l\'herbe. Mets-toi dessus.');mixV(n<2?1:$('wo').value/100);
+function winPhase(n){if(n==2&&FN.phase<2){FN.c1=FN.cs=null;FN.tl=performance.now()}FN.phase=n;FN.lock=n>1;eraT=n>2?1:0;clearTimeout(winPhase.t);const v=$('vid');$('wx').hidden=n<0||n>1;$('wsk').textContent=n>1?'Recaler':FN.slab?'Je suis ailleurs':'Sans visée';$('ws').hidden=n<2||!ADV;$('wk').hidden=n<2||!!FN.xs||!ADV;$('wgps').hidden=!ADV&&!FN.far;$('wl').hidden=!(strm||FN.xs)||n<2;if(n==3)$('wo').value=30;if(n==2)$('wo').value=50;
+ $('wm').textContent=['Je suis sur la dalle','Viser le poteau de gauche',FN.slab?'La croix est sur le poteau':'Viser le poteau de droite','C\'est aligné','Voir aujourd\'hui'][n+1];if(n<0)wsay('Trouve la dalle','Au milieu de l\'esplanade, face aux tentes, une dalle carrée d\'un mètre est posée seule dans l\'herbe. Mets-toi dessus.');mixV(n<2?1:$('wo').value/100);
  if(n==0)wsay('Première visée','Mets-toi sur l\'esplanade, face aux tentes. Place la croix sur le tout premier poteau de devant, à l\'extrémité gauche des tentes, puis touche le bouton.');
- if(n==1)wsay(FN.slab?'Une seule visée':'Deuxième visée',(FN.slab?'Sur la dalle, tourne-toi bien face aux tentes. Place la croix sur le poteau juste en face de toi : celui qui cache exactement le poteau de derrière. Puis touche le bouton.':'Sans changer de place, tourne-toi et place la croix sur le dernier poteau de devant, à l\'extrémité droite des tentes, puis touche le bouton.'));
+ if(n==1)wsay(FN.slab?'Mets-toi sur la dalle':'Deuxième visée',(FN.slab?'C\'est la dalle carrée isolée, au milieu de l\'esplanade. Face aux tentes, mets la croix sur le poteau juste devant toi.':'Sans changer de place, tourne-toi et place la croix sur le dernier poteau de devant, à l\'extrémité droite des tentes, puis touche le bouton.'));
  if(n==2)wsay('Contrôle','Les tentes de la maquette doivent recouvrir les vraies. S\'il reste un écart, fais glisser l\'image ou ouvre « Réglages ».');
- if(n==3){wsay('Forum, an 10','Marche doucement : le décor suit tes pas. Garde un œil sur le terrain, les murs et les trous sont bien réels.');winPhase.t=setTimeout(()=>FN.on&&FN.phase==3&&wsay(),9000)}}
+ if(n==3){wsay('Forum, an 10','Marche, le décor te suit. Regarde où tu mets les pieds : les murs et les trous sont bien réels.');winPhase.t=setTimeout(()=>FN.on&&FN.phase==3&&wsay(),9000)}}
 /* position et cap : deux visées, GPS et boussole, au moindre écart */
 const brg=(u,w,t)=>{const p=F(u,0,w),q=F(t[0],0,t[1]);return Math.atan2(-(q.x-p.x),-(q.z-p.z))};
-function winSolve(){if(FN.slab){FN.pu=PT.u;FN.pw=PT.w;const c0=FN.comp;FN.comp=wrap(brg(PT.u,PT.w,PFA)-FN.aim[1]);FN.user=0;FN.cost=c0!=null&&FN.abs&&Math.abs(wrap(FN.comp-c0))>.7?99:0;winAnc();return}const[a,b]=FN.aim,g=FN.gps&&!FN.far?FN.gps:{u:PT.u,w:PT.w,a:9},sb=.8*Math.PI/180,sc=14*Math.PI/180,sg=Math.max(2.5,g.a);let best=[1e9,g.u,g.w,0],R=Math.max(14,sg*2.6),st=.5;
+function winSolve(){if(FN.slab){FN.pu=PT.u;FN.pw=PT.w;const c0=FN.comp;FN.comp=wrap(brg(PT.u,PT.w,PFA)-FN.aim[1]);FN.user=0;FN.cost=0;winAnc();return}const[a,b]=FN.aim,g=FN.gps&&!FN.far?FN.gps:{u:PT.u,w:PT.w,a:9},sb=.8*Math.PI/180,sc=14*Math.PI/180,sg=Math.max(2.5,g.a);let best=[1e9,g.u,g.w,0],R=Math.max(14,sg*2.6),st=.5;
  for(let k=0;k<3;k++){const[,cu,cw]=best;for(let u=cu-R;u<=cu+R;u+=st)for(let w=Math.max(-15.4,cw-R);w<=Math.min(24,cw+R);w+=st){const x=wrap(brg(u,w,PGA)-a),y=wrap(brg(u,w,PDR)-b),m=x+wrap(y-x)/2,W1=2/sb/sb,W2=FN.comp==null?0:1/sc/sc,th=W2?m+wrap(FN.comp-m)*W2/(W1+W2):m,c=(wrap(x-th)/sb)**2+(wrap(y-th)/sb)**2+(W2?(wrap(FN.comp-th)/sc)**2:0)+((u-g.u)/sg)**2+((w-g.w)/sg)**2;if(c<best[0])best=[c,u,w,th]}R=st*2;st/=5}
  FN.pu=best[1];FN.pw=best[2];FN.comp=best[3];FN.user=0;FN.cost=best[0];winAnc();return best}
 function onGps(p){const c=p.coords,[u,w]=geoF(c.longitude,c.latitude),a=Math.max(2,c.accuracy||20),n=performance.now(),d=Math.hypot(u-5,w-8);FN.far=d>150+a;let g=FN.gps;if(!g||FN.far)g=FN.gps={u,w,a,P:a*a,t:n};else{g.P+=.35*(n-g.t)/1000;const k=g.P/(g.P+a*a);g.u+=(u-g.u)*k;g.w+=(w-g.w)*k;g.P*=1-k;g.a=Math.max(2,Math.sqrt(g.P));g.t=n;g.raw=a}
  $('wgps').textContent=FN.far?`GPS : forum à ${d>2000?(d/1000).toFixed(1).replace('.',',')+' km':Math.round(d)+' m'}`:`GPS : ± ${Math.round(c.accuracy||0)} m`;
- if(FN.far&&FN.phase<2&&!FN.home){FN.home=true;winSkip();wsay('Essai à distance','Tu n\'es pas au forum : je te place au milieu de l\'esplanade. Touche « C\'est aligné » pour voir l\'an 10.')}
+ if(FN.far&&FN.phase<2&&!FN.home){FN.home=true;winSkip();wsay('Essai à distance','Tu n\'es pas au forum : je te place au milieu de l\'esplanade.')}
  if(!FN.far&&FN.phase<2&&FN.phase>=0&&!FN.slab){FN.pu=clamp(g.u,-34,34);FN.pw=clamp(g.w,-11,20)}
  /* sans réalité augmentée : les pas donnent le mouvement, le GPS rattrape doucement la dérive */
- if(!FN.far&&FN.phase>1&&FN.anc&&!FN.xs){const x=FN.base[0]+g.u-FN.anc[0]-FN.tu,y=FN.base[1]+g.w-FN.anc[1]-FN.tw,e=Math.hypot(x,y),m=Math.max(3.5,g.a*1.2);if(e>m){const k=.35*(1-m/e);FN.tu=lu(FN.tu+x*k);FN.tw=lw(FN.tw+y*k)}}}
+ if(!FN.far&&FN.phase>1&&FN.anc&&!FN.xs&&performance.now()-PS.t<2500&&PS.c>5){const x=FN.base[0]+g.u-FN.anc[0]-FN.tu,y=FN.base[1]+g.w-FN.anc[1]-FN.tw,e=Math.hypot(x,y),m=Math.max(3.5,g.a*1.2);if(e>m){const k=.35*(1-m/e);FN.tu=lu(FN.tu+x*k);FN.tw=lw(FN.tw+y*k)}}}
 const lu=a=>clamp(a,-40,42),lw=a=>clamp(a,-24,42);
-/* compteur de pas : pics d'accélération, au moins deux pas de suite */
-const PS={m:9.8,v:0,up:false,t:0};
+/* compteur de pas : pics d'accélération, compté à partir de quatre pas de suite */
+const PS={m:9.8,v:0,up:false,t:-1e5,c:0,k:0};
 function onMot(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||FN.xs||FN.phase<2)return;const a=Math.hypot(g.x,g.y,g.z);PS.m+=(a-PS.m)*.03;PS.v+=(a-PS.m-PS.v)*.35;const n=performance.now();
- if(PS.v>1.1&&!PS.up){PS.up=true;const d=n-PS.t;if(d<280)return;const k=d<1100?(PS.n?1:2):0;PS.n=k>0;PS.t=n;if(k){const y=yawOf(FN.q);if(y!=null){const l=.72*k,x=-Math.sin(y)*l,z=-Math.cos(y)*l;FN.tu=lu(FN.tu+(x-z)*S2);FN.tw=lw(FN.tw+(x+z)*S2)}}}else if(PS.v<.2)PS.up=false}
+ if(PS.v>1.1&&!PS.up){PS.up=true;const d=n-PS.t;if(d<280)return;PS.k=d<1100?PS.k+1:1;PS.t=n;const k=PS.k<4?0:PS.k==4?4:1;PS.c+=k;if(k){const y=yawOf(FN.q);if(y!=null){const l=.72*k,x=-Math.sin(y)*l,z=-Math.cos(y)*l;FN.tu=lu(FN.tu+(x-z)*S2);FN.tw=lw(FN.tw+(x+z)*S2)}}}else if(PS.v<.2)PS.up=false}
 /* réalité augmentée du navigateur : position suivie au pas près par la caméra */
 let arOk=false;navigator.xr?.isSessionSupported?.('immersive-ar').then(a=>arOk=a&&!location.search.includes('ra=0')).catch(()=>{});
-const trk=a=>{if(FN.trk!==a){FN.trk=a;$('wxr').textContent=a?'Suivi des pas : actif':'Suivi des pas : balaie lentement le sol avec le téléphone'}};
-async function winXR(){if(!arOk)return false;let x;try{x=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],domOverlay:{root:document.body}});
+const trk=a=>{if(FN.trk!==a){FN.trk=a;$('wxr').hidden=a&&!ADV;$('wxr').textContent=a?'Suivi des pas : actif':'Suivi des pas : balaie lentement le sol avec le téléphone'}};
+async function winXR(){if(!arOk)return false;let x;try{x=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:document.body}});
   const gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true,antialias:false});x.updateRenderState({baseLayer:new XRWebGLLayer(x,gl,{alpha:true,depth:false,antialias:false,framebufferScaleFactor:.25})});
-  const sp=await x.requestReferenceSpace('local');FN.xs=x;FN.xp=FN.x0=FN.rel=FN.abs=null;FN.xfov=0;FN.trk=null;$('wxr').hidden=false;trk(false);document.documentElement.classList.add('xr');
-  x.addEventListener('end',()=>{FN.xs=null;FN.xp=FN.x0=FN.rel=null;FN.seen=0;$('wxr').hidden=true;document.documentElement.classList.remove('xr');$('c').style.opacity='';if(FN.on)winStop();size();requestAnimationFrame(loop)});
+  const sp=await x.requestReferenceSpace('local');FN.xs=x;FN.xp=FN.x0=FN.rel=FN.abs=null;FN.xfov=0;FN.trk=null;Qn=Math.min(Qn,.5);Qmax=.6;drops=0;ren.setPixelRatio(Math.max(.8,PR*(.45+.55*Qn)));FN.an=FN.A0=FN.dA=null;FN.anQ=false;$('wxr').hidden=false;trk(false);document.documentElement.classList.add('xr');
+  x.addEventListener('end',()=>{FN.xs=null;Qmax=1;FN.xp=FN.x0=FN.rel=null;FN.seen=0;$('wxr').hidden=true;document.documentElement.classList.remove('xr');$('c').style.opacity='';if(FN.on)winStop();size();requestAnimationFrame(loop)});
   const fr=(t,f)=>{if(FN.xs!==x)return;x.requestAnimationFrame(fr);gl.bindFramebuffer(gl.FRAMEBUFFER,x.renderState.baseLayer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-   const p=f.getViewerPose(sp);if(p){const v=p.views[0],o=v.transform.orientation,q=v.transform.position,fo=2*Math.atan(1/v.projectionMatrix[5])*180/Math.PI;FN.rel=new T.Quaternion(o.x,o.y,o.z,o.w);if(!p.emulatedPosition||!FN.xp){FN.xp=V(q.x,q.y,q.z);if(!FN.x0&&FN.phase>1)winAnc()}trk(!p.emulatedPosition);if(Math.abs(fo-FN.xfov)>.05){FN.xfov=fo;size()}}else trk(false);
+   const p=f.getViewerPose(sp);if(p){const v=p.views[0],o=v.transform.orientation,q=v.transform.position,fo=2*Math.atan(1/v.projectionMatrix[5])*180/Math.PI;const qq=new T.Quaternion(o.x,o.y,o.z,o.w),vp=V(q.x,q.y,q.z);
+    if(FN.phase>1&&!FN.anQ&&f.createAnchor&&!p.emulatedPosition){FN.anQ=true;f.createAnchor(new XRRigidTransform({x:q.x,y:q.y,z:q.z}),sp).then(a=>{if(FN.xs===x)FN.an=a}).catch(()=>{})}
+    if(FN.an){const w=f.getPose(FN.an.anchorSpace,sp);if(w){const b=w.transform.orientation,c=w.transform.position,y=2*Math.atan2(b.y,b.w);if(!FN.A0)FN.A0={y,p:V(c.x,c.y,c.z)};FN.dA=[wrap(FN.A0.y-y),V(c.x,c.y,c.z)]}}
+    if(FN.dA&&FN.A0){vp.sub(FN.dA[1]).applyAxisAngle(AY,FN.dA[0]).add(FN.A0.p);qq.premultiply(new T.Quaternion().setFromAxisAngle(AY,FN.dA[0]))}
+    FN.rel=qq;if(!p.emulatedPosition||!FN.xp){FN.xp=vp;if(!FN.x0&&FN.phase>1)winAnc()}trk(!p.emulatedPosition);if(Math.abs(fo-FN.xfov)>.05){FN.xfov=fo;size()}}else trk(false);
    loop(t)};x.requestAnimationFrame(fr);return true}
- catch(e){FN.xs=null;x?.end?.().catch(()=>{});return false}}
-function winSkip(){if(FN.slab||!FN.gps||FN.far){FN.pu=PT.u;FN.pw=PT.w}winAnc();FN.user=0;winPhase(2)}
+ catch(e){FN.err=e.name;FN.xs=null;x?.end?.().catch(()=>{});return false}}
+function winSkip(){if(FN.slab||!FN.gps||FN.far){FN.pu=PT.u;FN.pw=PT.w}winAnc();FN.user=0;winPhase(3)}
 let lockW=null;async function winWake(){try{lockW=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(FN.on&&!document.hidden)winWake()});
 async function winStart(){if(FN.on)return;FN.on=true;const ar=await winXR();$('intro').classList.add('off');$('bar').hidden=true;
@@ -975,15 +984,19 @@ async function winStart(){if(FN.on)return;FN.on=true;const ar=await winXR();$('i
  if(!FN.bound){FN.bound=true;addEventListener('deviceorientationabsolute',e=>FN.on&&onAbs(e));addEventListener('deviceorientation',e=>FN.on&&onRel(e));addEventListener('devicemotion',e=>FN.on&&onMot(e))}
  if(!ar)document.documentElement.requestFullscreen?.().catch(()=>{});winWake();
  setPlay(false);fly=null;info();mode='win';for(const k of['stick','alt','eye','trip','cap'])$(k).hidden=true;$('sb').hidden=true;$('labels').hidden=true;hero.visible=false;view3=false;cam.near=.15;cam.up.set(0,1,0);era=eraT=0;FN.v=null;size();$('win').hidden=false;
- FN.pu=PT.u;FN.pw=PT.w;FN.aim=[];FN.home=false;FN.gps=null;const p=F(PT.u,0,PT.w),q=F(PT.u,0,-20);FN.yaw=Math.atan2(-(q.x-p.x),-(q.z-p.z));FN.pit=.03;FN.user=0;FN.comp=null;FN.slab=true;winPhase(-1);dirty=3;$('wgps').textContent='GPS : recherche…';if(navigator.geolocation)FN.wid=navigator.geolocation.watchPosition(onGps,()=>{$('wgps').textContent='GPS indisponible'},{enableHighAccuracy:true,maximumAge:0,timeout:30000});else $('wgps').textContent='GPS indisponible';winCam(true);
+ FN.pu=PT.u;FN.pw=PT.w;FN.aim=[];FN.home=false;FN.gps=null;const p=F(PT.u,0,PT.w),q=F(PT.u,0,-20);FN.yaw=Math.atan2(-(q.x-p.x),-(q.z-p.z));FN.pit=.03;FN.user=0;FN.comp=null;FN.slab=true;winPhase(1);dirty=3;$('wgps').textContent='GPS : recherche…';if(!FN.xs){$('wxr').hidden=!ADV;$('wxr').textContent='Suivi des pas : compteur de pas et GPS'+(FN.err?' ('+FN.err+')':arOk?'':'. Pour un suivi plus précis, ouvre cette page dans l’application Chrome')}if(navigator.geolocation)FN.wid=navigator.geolocation.watchPosition(onGps,()=>{$('wgps').textContent='GPS indisponible'},{enableHighAccuracy:true,maximumAge:0,timeout:30000});else $('wgps').textContent='GPS indisponible';winCam(true);
  setTimeout(()=>{if(FN.on&&!FN.rel&&!FN.xs)FN.late=true,winSkip(),wsay('Mouvements non détectés','Fais glisser l\'image pour regarder autour de toi. Sur téléphone, ouvre la page dans Chrome ou Safari et autorise les capteurs de mouvement.')},7000)}
-function winStop(){FN.on=false;FN.xs?.end().catch(()=>{});if(FN.wid!=null)navigator.geolocation.clearWatch(FN.wid);$('win').hidden=true;$('wg').hidden=true;winCam(false);$('sb').hidden=false;$('labels').hidden=false;lockW?.release?.().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('bar').hidden=false;eraT=era=1;setMode('walk');put(1)}
+function winStop(){FN.on=false;FN.xs?.end().catch(()=>{});if(FN.wid!=null)navigator.geolocation.clearWatch(FN.wid);$('win').hidden=true;$('wg').hidden=true;winCam(false);$('sb').hidden=false;$('labels').hidden=false;lockW?.release?.().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});home()}
+/* accueil : on y revient en quittant la fenêtre ou la visite */
+function home(){setPlay(false);fly=null;t=0;eraT=era=1;setMode('film');mode='intro';$('bar').hidden=true;$('cap').hidden=true;$('labels').hidden=true;$('hm').hidden=true;$('src').hidden=true;$('intro').classList.remove('off');dirty=3}
+const tour=m=>{$('intro').classList.add('off');$('bar').hidden=false;$('labels').hidden=false;$('hm').hidden=false;$('sb').hidden=false;eraT=era=1;if(m=='film'){setMode('film');t=0;setPlay(true)}else{$(m).click();if(m=='free')fly={t:0,a:cam.position.clone(),b:V(-170,305,-330),c:look(),d:V(110,110,330)}}};
+$('gF').onclick=()=>tour('film');$('gP').onclick=()=>tour('walk');$('gD').onclick=()=>tour('free');$('hm').onclick=home;
 let strm=null;async function winCam(on){const v=$('vid');if(FN.xs&&on)return;if(!on){strm?.getTracks().forEach(t=>t.stop());strm=null;v.srcObject=null;v.hidden=$('wl').hidden=true;$('wk').textContent='Superposer la caméra';return}
  try{strm=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});if(!FN.on){winCam(false);return}v.srcObject=strm;v.hidden=false;$('wl').hidden=FN.phase<2;v.play().catch(()=>{});mixV(FN.phase<2?1:$('wo').value/100);$('wk').textContent='Couper la caméra'}
  catch(e){wsay('Caméra indisponible','Autorise la caméra pour ce site dans ton navigateur. La fenêtre fonctionne aussi sans elle.')}}
 const wshow=()=>{const g=FN.gps,d=a=>(a*180/Math.PI).toFixed(1);$('wv').textContent=`u ${FN.pu.toFixed(1)} · w ${FN.pw.toFixed(1)} · h ${(1.62+FN.dy).toFixed(2)} · zoom ${FN.zoom.toFixed(2)} · cap ${d(wrap((FN.comp??0)+FN.user))} · visées ${FN.aim.map(d).join(' / ')||'aucune'} · gps ${g?g.u.toFixed(1)+' / '+g.w.toFixed(1)+' ± '+g.a.toFixed(0):'aucun'}`};
 const wsave=()=>{try{localStorage.setItem(KEY,JSON.stringify({dy:FN.dy,zoom:FN.zoom}))}catch(e){}wshow();size();dirty=2};
-$('goW').onclick=winStart;$('wq').onclick=winStop;$('wm').onclick=()=>{const n=FN.phase;if(n<0){FN.slab=true;winPhase(1);return}if(n<2){const y=FN.rel&&yawOf(FN.rel);if(y==null){wsay('Visée impossible','Tiens le téléphone bien droit devant toi, puis réessaie.');return}FN.aim[n]=y;navigator.vibrate?.(40);if(n==1){winSolve();const ok=FN.cost<14;winPhase(2);if(!ok)wsay('Visée à refaire ?',FN.slab?'La boussole n\'est pas d\'accord avec ta visée. Si les tentes ne se superposent pas, ouvre « Réglages » puis « Refaire les visées ».':'Les deux visées et le GPS ne concordent pas bien. Touche « Refaire les visées », ou ajuste à la main.')}else winPhase(1);return}if(n==2)winPhase(3);else{eraT=eraT>.5?0:1;$('wm').textContent=eraT>.5?'Voir aujourd\'hui':'Revenir en l\'an 10'}};$('wsk').onclick=()=>{if(FN.phase<0){FN.slab=false;winPhase(0)}else winSkip()};$('wr').onclick=()=>{FN.aim=[];$('wg').hidden=true;$('wt').hidden=false;winPhase(-1);if(!strm)winCam(true)};
+$('goW').onclick=winStart;$('wq').onclick=winStop;$('wm').onclick=()=>{const n=FN.phase;if(n<0){FN.slab=true;winPhase(1);return}if(n<2){const y=FN.rel&&yawOf(FN.rel);if(y==null){wsay('Visée impossible','Tiens le téléphone bien droit devant toi, puis réessaie.');return}FN.aim[n]=y;navigator.vibrate?.(40);if(n==1){winSolve();const ok=FN.cost<14;winPhase(ok?3:2);if(!ok)wsay('Visée à refaire ?',FN.slab?'La boussole n\'est pas d\'accord avec ta visée. Si les tentes ne se superposent pas, ouvre « Réglages » puis « Refaire les visées ».':'Les deux visées et le GPS ne concordent pas bien. Touche « Refaire les visées », ou ajuste à la main.')}else winPhase(1);return}if(n==2)winPhase(3);else{eraT=eraT>.5?0:1;$('wm').textContent=eraT>.5?'Voir aujourd\'hui':'Revenir en l\'an 10'}};$('wsk').onclick=()=>{if(FN.phase>1){FN.aim=[];FN.slab=true;$('wg').hidden=true;winPhase(1)}else if(FN.slab){FN.slab=false;winPhase(0)}else winSkip()};$('wr').onclick=()=>{FN.aim=[];$('wg').hidden=true;$('wt').hidden=false;FN.slab=true;winPhase(1);if(!strm)winCam(true)};
 $('wk').onclick=()=>winCam(!strm);$('wo').oninput=e=>mixV(e.target.value/100);$('ws').onclick=()=>{if(FN.phase>2){winPhase(2);$('wg').hidden=false;$('wt').hidden=true}else $('wg').hidden=!$('wg').hidden;$('wt').hidden=!$('wg').hidden;wshow()};$('wgx').onclick=()=>{$('wg').hidden=true;if(FN.phase<3)$('wt').hidden=false};
 $('w0').onclick=()=>{FN.dy=0;FN.zoom=1;FN.user=0;wsave()};$('wc').onclick=()=>navigator.clipboard?.writeText($('wv').textContent).then(()=>{$('wc').textContent='Copié';setTimeout(()=>$('wc').textContent='Copier les valeurs',1500)}).catch(()=>{});
 $('wg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const k=b.dataset.m,f=fwd(cam.quaternion),n=Math.hypot(f.x,f.z)||1,x=f.x/n,z=f.z/n,go=(a,c)=>{FN.pu=clamp(FN.pu+(a-c)*S2*.5,-34,34);FN.pw=clamp(FN.pw+(a+c)*S2*.5,-22,38);winAnc()};
@@ -993,12 +1006,12 @@ function winDown(e){const c=$('c');let x=e.clientX,y=e.clientY;c.setPointerCaptu
 const WP=[['Le temple',F(0,9,24),'Le temple','Quatre colonnes corinthiennes en façade. Élevé entre 20 av. J.-C. et 10 ap. J.-C., au sud de l\'esplanade.'],['Salles à mosaïques',F(9,3.4,-15),'Le portique nord','Colonnes toscanes, puis des salles aux sols de mosaïque et aux murs peints. C\'est la partie que les tentes protègent aujourd\'hui.'],['Exèdre centrale',F(-1,4.6,-19),'L\'exèdre centrale','Face au temple, deux colonnes de schiste bleu-noir encadraient sans doute une statue impériale.'],['Porte du forum',F(-20,5,24),'La porte du forum','Un escalier monte vers l\'esplanade par l\'une des deux baies. Les murs courbes la relient au temple.']];
 const WB=WP.map(a=>{const b=document.createElement('button');b.textContent=a[0];b.onclick=()=>{clearTimeout(winPhase.t);wsay(a[2],a[3]);winPhase.t=setTimeout(()=>FN.on&&FN.phase>2&&wsay(),12000)};$('wp').append(b);return b});
 const _wq=new T.Quaternion();function winStep(dt){if(FN.phase>1&&FN.xs){if(FN.xp&&FN.x0){const d=FN.xp.clone().sub(FN.x0).applyAxisAngle(AY,(FN.comp??0)+FN.user);FN.pu=lu(FN.base[0]+(d.x-d.z)*S2);FN.pw=lw(FN.base[1]+(d.x+d.z)*S2)}}else if(FN.phase>1&&FN.base){const k=1-Math.exp(-dt*2.5);FN.pu=mix(FN.pu,FN.tu,k);FN.pw=mix(FN.pw,FN.tw,k)}const g=winGround();FN.v=FN.v==null?g:mix(FN.v,g,1-Math.exp(-dt*3));cam.position.set(me.x,FN.v+1.62+FN.dy,me.z);
- if(FN.rel){_wq.setFromAxisAngle(AY,(FN.comp??0)+FN.user).multiply(FN.rel);if(!FN.init){FN.init=1;FN.q.copy(_wq)}FN.q.slerp(_wq,FN.xs?1:1-Math.exp(-dt*22))}else FN.q.setFromEuler(new T.Euler(FN.pit,FN.yaw,0,'YXZ'));
+ if(FN.rel){_wq.setFromAxisAngle(AY,(FN.comp??0)+FN.user).multiply(FN.rel);if(!FN.init){FN.init=1;FN.q.copy(_wq)}FN.q.slerp(_wq,FN.xs?1:1-Math.exp(-dt*45))}else FN.q.setFromEuler(new T.Euler(FN.pit,FN.yaw,0,'YXZ'));
  cam.quaternion.copy(FN.q);cam.updateMatrixWorld();
  const v=V();let used=[];WB.forEach((b,i)=>{v.copy(WP[i][1]).project(cam);let on=FN.phase>2&&era>.6&&v.z<1&&Math.abs(v.x)<.9&&v.y<.55&&v.y>-.45;const x=(v.x+1)/2*innerWidth;let y=(1-v.y)/2*innerHeight;while(on&&used.some(q=>Math.abs(q[0]-x)<150&&Math.abs(q[1]-y)<46))y+=48;b.hidden=!on;if(on){used.push([x,y]);b.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}})}
 
 $('c').addEventListener('webglcontextrestored',()=>{REB.forEach(f=>f());if(!SB&&!farOK())secours();ren.setPixelRatio(Math.max(.8,PR*(.45+.55*Qn)));size();VS.n=-1;GR.c.x=1e9;acc=cnt=0;dirty=3});
 if(!farOK()||location.hash=='#b')secours();
 window.__t={FN,winOri,cam,get FB(){return SB},farOK,AT,get nY(){return n5.length},folk,CARS,veg,VS,get Qn(){return Qn},set Qn(v){Qn=v},inBat,get era(){return era},VIL,put(i){eraT=era=1;setMode('walk');put(i)},me,hit,ground,joy,F,toF,turn(y,p){yaw=y;pit=p},eye(){$('eye').click()},step,render,halt(){stop=true},set(x){t=x;dirty=3;setMode('film')},cam,setMode,ren,U};
-step(0);render();$('goW').disabled=$('go').disabled=false;if(location.hash=='#esplanade'){$('go').hidden=true;$('goW').className='go';$('goW').textContent='Commencer';$('intro').children[0].textContent='Une fenêtre sur l’an 10';$('intro').children[1].textContent='Tu es au forum du Castellas ? Lève ton téléphone : il te montre la ville romaine à la place des ruines.'}$('go').textContent='Lancer le survol';requestAnimationFrame(loop);
+step(0);render();$('goW').disabled=$('go').disabled=$('gF').disabled=$('gP').disabled=$('gD').disabled=false;$('go').hidden=true;$('goW').textContent='Je suis au forum';$('intro').children[0].textContent='Une fenêtre sur l’an 10';$('intro').children[1].textContent='Au forum du Castellas, à Murviel-lès-Montpellier, lève ton téléphone : il te montre la ville romaine à la place des ruines.';$('go').textContent='Lancer le survol';requestAnimationFrame(loop);
 </script></body></html>
