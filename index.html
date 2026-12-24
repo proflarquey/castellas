@@ -82,7 +82,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 #wb{position:absolute;left:0;right:0;bottom:0;padding:30px 12px max(14px,env(safe-area-inset-bottom));background:linear-gradient(#1d1a2200,#1d1a22d9 45%)}
 #wb>div{display:flex;gap:8px;max-width:640px;margin:8px auto 0;flex-wrap:wrap}
 #wb button,#wg button{flex:1 1 auto;padding:0 12px;border-radius:6px;background:#ffffff26;font-size:15px}
-#wb .main{background:var(--ochre);color:#241505;font-weight:700;font-size:17px}
+#wb button{min-height:48px}#wb>div:last-child button{flex-basis:44%}#wb .main:disabled{opacity:.45}#wb .main{background:var(--ochre);color:#241505;font-weight:700;font-size:17px}
 #wb label{display:flex;gap:10px;align-items:center;max-width:640px;margin:auto;font-size:15px}
 #wb input{flex:1;height:44px;margin:0;accent-color:var(--ochre)}
 #wg{position:absolute;left:12px;right:12px;bottom:140px;max-width:420px;margin:auto;background:#1d1a22ee;border-radius:10px;padding:14px 16px}
@@ -110,7 +110,7 @@ html.xr,html.xr body{background:transparent!important}
   <label id="wl" hidden><span>Maquette</span><input id="wo" type="range" min="0" max="100" value="50" aria-label="Transparence de la caméra"><span>Réel</span></label>
   <p id="wxr" hidden></p><p id="wgps"></p>
   <div><button class="main" id="wm"></button></div>
-  <div><button id="wsk">Sans visée</button><button id="wk">Superposer la caméra</button><button id="ws">Réglages</button><button id="wq">Quitter</button></div>
+  <div><button id="wf" hidden style="touch-action:none;background:#fff8ec;color:#241505;font-weight:700">Avancer</button><button id="wsk">Sans visée</button><button id="wk">Superposer la caméra</button><button id="ws">Réglages</button><button id="wq">Quitter</button></div>
  </div>
 </div>
 
@@ -857,17 +857,17 @@ for(int i=0;i<${mob?12:16};i++){float t=(float(i)+.6)/${mob?12:16}.;float e=ph+f
 gl_FragColor=vec4(clamp(1.-s*R*.42/${mob?12:16}.*2.,0.,1.),z,0.,1.);}`);
 const brM=SM({t:{value:RT.m.texture},px:pxM},'uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=(vec2(float(i%2),float(i/2))*2.-1.)*px*1.5;c+=min(texture2D(t,u+o).rgb,vec3(6.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.,2.6,l),1.);}'),
 blM=SM({t:{value:null},d:{value:new T.Vector2}},'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,u).rgb*.2;float w[4];w[0]=.17;w[1]=.12;w[2]=.07;w[3]=.04;for(int i=0;i<4;i++){vec2 o=d*(float(i)*1.6+1.2);c+=(texture2D(t,u+o).rgb+texture2D(t,u-o).rgb)*w[i];}gl_FragColor=vec4(c,1.);}');
-const fnM=new T.ShaderMaterial({uniforms:{...Z,t:{value:RT.m.texture},ao:{value:RT.ao.texture},bl:{value:RT.b1.texture},px:pxM,pa:pxA,on:{value:1},tm:{value:0}},vertexShader:vsF,depthTest:false,depthWrite:false,fragmentShader:'varying vec2 u;uniform sampler2D t,ao,bl;uniform vec2 px,pa;uniform float on,tm;\n'+zf+`void main(){vec3 c=texture2D(t,u).rgb;
+const fnM=new T.ShaderMaterial({uniforms:{...Z,t:{value:RT.m.texture},ao:{value:RT.ao.texture},bl:{value:RT.b1.texture},px:pxM,pa:pxA,on:{value:1},tm:{value:0},al:{value:1}},vertexShader:vsF,depthTest:false,depthWrite:false,blending:T.NoBlending,fragmentShader:'uniform float al;varying vec2 u;uniform sampler2D t,ao,bl;uniform vec2 px,pa;uniform float on,tm;\n'+zf+`void main(){vec3 c=texture2D(t,u).rgb;
 if(on>.5){vec3 b=(texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb)*.25;c=clamp(c+(c-b)*.22,c*.86,c*1.14);float z=vz(u),s=0.,w=0.;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){vec2 q=texture2D(ao,u+(vec2(float(i),float(j))+.5)*pa).rg;float k=1./(.0005+abs(q.g-z)/z);s+=q.r*k;w+=k;}s/=w;s=mix(s,1.,smoothstep(.5,1.5,dot(c,vec3(.33)))*.45);c*=mix(vec3(s*s*.35+s*.65),vec3(1.),s*.0)*mix(vec3(1.05,.97,.92),vec3(1.),s);c+=texture2D(bl,u).rgb*.16;}
 gl_FragColor=vec4(c*1.02,1.);
 #include <tonemapping_fragment>
 vec3 g=gl_FragColor.rgb;float l=dot(g,vec3(.25,.6,.15));g=mix(vec3(l),g,mix(.8,1.06,smoothstep(.02,.35,l)));g=mix(g,g*g*(3.-2.*g),.18);g*=mix(vec3(1.03,1.,.955),vec3(1.02,1.,.97),smoothstep(.05,.7,l));vec2 v=u-.5;g*=1.-dot(v,v)*.42;gl_FragColor=vec4(g,1.);
 #include <colorspace_fragment>
-gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;}`});
-function sizeRT(){const v=ren.getDrawingBufferSize(new T.Vector2),w=v.x,H=v.y,a=[Math.ceil(w/2),Math.ceil(H/2)],b=[Math.ceil(w/4),Math.ceil(H/4)];RT.m.setSize(w,H);RT.ao.setSize(...a);RT.b1.setSize(...b);RT.b2.setSize(...b);pxM.value.set(1/w,1/H);pxA.value.set(1/a[0],1/a[1])}
-function post(){const e=cam.projectionMatrix.elements,on=Qn>.5;pU.value.set(e[0],e[5]);Z.nf.value.set(cam.near,cam.far);ren.setRenderTarget(RT.m);ren.render(scene,cam);if(on){FQ(aoM,RT.ao);FQ(brM,RT.b1);const b=RT.b1;for(let i=0;i<2;i++){blM.uniforms.t.value=RT.b1.texture;blM.uniforms.d.value.set((1+i)/b.width,0);FQ(blM,RT.b2);blM.uniforms.t.value=RT.b2.texture;blM.uniforms.d.value.set(0,(1+i)/b.height);FQ(blM,RT.b1)}}fnM.uniforms.on.value=on?1:0;FQ(fnM,null)}
+gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;gl_FragColor*=al;}`});
+var XL;function sizeRT(){const k=XL?.45+.55*Qn:1,v=XL?{x:Math.round(XL.w*k),y:Math.round(XL.h*k)}:ren.getDrawingBufferSize(new T.Vector2),w=v.x,H=v.y,a=[Math.ceil(w/2),Math.ceil(H/2)],b=[Math.ceil(w/4),Math.ceil(H/4)];RT.m.setSize(w,H);RT.ao.setSize(...a);RT.b1.setSize(...b);RT.b2.setSize(...b);pxM.value.set(1/w,1/H);pxA.value.set(1/a[0],1/a[1])}
+function post(){if(XL){if(!XL.on)return;if(fnM.uniforms.al.value<.01){ren.setRenderTarget(XL.rt);ren.setClearColor('#000',0);ren.clear();return}}const e=cam.projectionMatrix.elements,on=Qn>.5&&!XL;pU.value.set(e[0],e[5]);Z.nf.value.set(cam.near,cam.far);ren.setRenderTarget(RT.m);ren.render(scene,cam);if(on){FQ(aoM,RT.ao);FQ(brM,RT.b1);const b=RT.b1;for(let i=0;i<2;i++){blM.uniforms.t.value=RT.b1.texture;blM.uniforms.d.value.set((1+i)/b.width,0);FQ(blM,RT.b2);blM.uniforms.t.value=RT.b2.texture;blM.uniforms.d.value.set(0,(1+i)/b.height);FQ(blM,RT.b1)}}fnM.uniforms.on.value=on?1:0;FQ(fnM,XL?XL.rt:null)}
 
-function size(){const w=innerWidth,H=innerHeight;ren.setSize(w,H,false);sizeRT();cam.aspect=w/H;cam.fov=mode=='win'?winFov():mode=='walk'?(w<H?76:64):w<H?68:52;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+function size(){const w=innerWidth,H=innerHeight;if(!XL)ren.setSize(w,H,false);sizeRT();cam.aspect=XL?XL.w/XL.h:w/H;cam.fov=mode=='win'?winFov():mode=='walk'?(w<H?76:64):w<H?68:52;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 
 let shK='';function shadows(){const a=Math.max(2,cam.position.y-h(cam.position.x,cam.position.z)),S=mode=='walk'||mode=='win'?(mob?55:48):a<14?75:a<45?170:420,d=V(0,0,-1).applyQuaternion(cam.quaternion),c=cam.position.clone().addScaledVector(V(d.x,0,d.z).normalize(),S*.55),q=S/5;c.x=Math.round(c.x/q)*q;c.z=Math.round(c.z/q)*q;const k=[S,c.x,c.z].join();if(k==shK&&dirty<=0)return;shK=k;dirty--;
  const y=h(c.x,c.z);sun.target.position.set(c.x,y,c.z);sun.position.copy(sun.target.position).addScaledVector(SD,900);const o=sun.shadow.camera;o.left=o.bottom=-S;o.right=o.top=S;o.near=200;o.far=1700;o.updateProjectionMatrix();sun.shadow.normalBias=S/900;ren.shadowMap.needsUpdate=true}
@@ -896,7 +896,7 @@ function render(){WN.offset.set(clock*.013,clock*.009);veg();post()}
 /* bascule d'époque menée à l'horloge réelle : même durée sur un téléphone lent */
 let sl0=null;function slide(){if(era==eraT){sl0=null;return}const n=performance.now();if(!sl0||sl0[2]!=eraT)sl0=[n,era,eraT];const k=clamp((n-sl0[0])/2200/Math.max(.2,Math.abs(sl0[2]-sl0[1])));era=mix(sl0[1],sl0[2],k)}
 /* qualité adaptée à la vitesse mesurée */
-var Qn=1,Qmax=1,drops=0;let acc=0,cnt=0;const PR=Math.min(devicePixelRatio,2);function tune(ms){if(ms>900||document.hidden)return;acc+=ms;if(++cnt<30)return;const m=acc/cnt;acc=cnt=0;if(m>42&&++drops>2)Qmax=Math.max(.4,Qn-.1);const q=clamp(m>42?Qn-.18:m<20?Qn+.08:Qn,.4,Qmax);if(q!=Qn){Qn=q;ren.setPixelRatio(Math.max(.8,PR*(.45+.55*Qn)));size()}}
+var Qn=1,Qmax=1,drops=0;let acc=0,cnt=0;const PR=Math.min(devicePixelRatio,2);function tune(ms){if(ms>900||document.hidden)return;acc+=ms;if(++cnt<30)return;const m=acc/cnt;acc=cnt=0;if(m>42&&++drops>2)Qmax=Math.max(.4,Qn-.1);const q=clamp(m>42?Qn-.18:m<20?Qn+.08:Qn,.4,Qmax);if(q!=Qn){Qn=q;if(!XL)ren.setPixelRatio(Math.max(.8,PR*(.45+.55*Qn)));size()}}
 let last=0,stop=false;function loop(n){if(stop)return;const ms=n-last;last=n;if(ms>0)tune(ms);step(Math.min(.25,ms/1000||0));render();if(!FN.xs)requestAnimationFrame(loop)}
 
 /* sols du complexe sportif, posés sur le terrain */
@@ -927,9 +927,9 @@ const KEY='castellas-regard2';try{const o=JSON.parse(localStorage.getItem(KEY)||
 const REF=[-24,-16.4],PGA=[-24.7,-16.4],PDR=[34.2,-16.4],PFA=[6.68,-16.4],GEOR={lon:3.7340533,lat:43.6091422},CAPM=1.55*Math.PI/180;
 const geoF=(lon,lat)=>{const E=(lon-GEOR.lon)*80605,N=(lat-GEOR.lat)*111130;return[REF[0]+E*.719+N*.695,REF[1]+E*.695-N*.719]};
 /* mélange maquette / réel : la vidéo passe devant, ou en réalité augmentée la maquette devient transparente */
-const ADV=location.search.includes('reglages'),mixV=a=>{$('vid').style.opacity=a;$('c').style.opacity=FN.xs?1-a:''};
-const winAnc=()=>{FN.base=[FN.pu,FN.pw];FN.tu=FN.pu;FN.tw=FN.pw;FN.x0=FN.xp?FN.xp.clone():null;FN.anc=FN.gps&&!FN.far?[FN.gps.u,FN.gps.w]:null};
-const winFov=()=>{if(FN.xs&&FN.xfov)return FN.xfov;const a=71/FN.zoom*Math.PI/180;return(innerHeight>=innerWidth?a:2*Math.atan(Math.tan(a/2)*innerHeight/innerWidth))*180/Math.PI};
+const ADV=location.search.includes('reglages'),mixV=a=>{$('vid').style.opacity=a;fnM.uniforms.al.value=XL?1-a:1};
+const winAnc=()=>{if(FN.far&&FN.rel){const y=yawOf(FN.rel);if(y!=null){FN.comp=wrap(brg(FN.pu,FN.pw,PFA)-y);FN.user=0}}FN.base=[FN.pu,FN.pw];FN.tu=FN.pu;FN.tw=FN.pw;FN.x0=FN.xp?FN.xp.clone():null;FN.anc=FN.gps&&!FN.far?[FN.gps.u,FN.gps.w]:null};
+const winFov=()=>{const a=71/FN.zoom*Math.PI/180;return(innerHeight>=innerWidth?a:2*Math.atan(Math.tan(a/2)*innerHeight/innerWidth))*180/Math.PI};
 const Q1=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),AX=V(0,0,1),AY=V(0,1,0),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* angles du téléphone → regard : nord = -z, est = +x, haut = +y */
 function winOri(al,be,ga){const d=Math.PI/180,o=(screen.orientation?.angle??window.orientation??0)*d;return new T.Quaternion().setFromEuler(new T.Euler(be*d,al*d,-ga*d,'YXZ')).multiply(Q1).multiply(new T.Quaternion().setFromAxisAngle(AX,-o))}
@@ -939,12 +939,12 @@ function onRel(e){if(FN.xs||e.alpha==null||e.beta==null)return;FN.seen=performan
 function onAbs(e){if(e.alpha==null||e.beta==null)return;FN.abs=winOri(e.alpha,e.beta,e.gamma);if(!FN.seen&&!FN.xs){FN.rel=FN.abs;FN.comp=0}else winComp()}
 const wsay=(a,b)=>{$('wt').hidden=!a;$('wt').children[0].textContent=a||'';$('wt').children[1].textContent=b||''};
 const winGround=()=>{const p=F(FN.pu,0,FN.pw);me.x=p.x;me.z=p.z;return era>.5?ground(p.x,p.z):h(p.x,p.z)};
-function winPhase(n){if(n==2&&FN.phase<2){FN.c1=FN.cs=null;FN.tl=performance.now()}FN.phase=n;FN.lock=n>1;eraT=n>2?1:0;clearTimeout(winPhase.t);const v=$('vid');$('wx').hidden=n<0||n>1;$('wsk').textContent=n>1?'Recaler':FN.slab?'Je suis ailleurs':'Sans visée';$('ws').hidden=n<2||!ADV;$('wk').hidden=n<2||!!FN.xs||!ADV;$('wgps').hidden=!ADV&&!FN.far;$('wl').hidden=!(strm||FN.xs)||n<2;if(n==3)$('wo').value=30;if(n==2)$('wo').value=50;
+function winPhase(n){FN.go=false;$('wm').disabled=false;$('wf').hidden=n<3||!!FN.xs;if(n==2&&FN.phase<2){FN.c1=FN.cs=null;FN.tl=performance.now()}FN.phase=n;FN.lock=n>1;eraT=n>2?1:0;clearTimeout(winPhase.t);const v=$('vid');$('wx').hidden=n<0||n>1;$('wsk').textContent=n>1?'Recaler':FN.slab?'Je suis ailleurs':'Sans visée';$('ws').hidden=n<2||!ADV;$('wk').hidden=n<2||!!FN.xs||!ADV;$('wgps').hidden=!ADV&&!FN.far;$('wl').hidden=!(strm||FN.xs)||n<2;if(n==3)$('wo').value=0;if(n==2)$('wo').value=50;
  $('wm').textContent=['Je suis sur la dalle','Viser le poteau de gauche',FN.slab?'La croix est sur le poteau':'Viser le poteau de droite','C\'est aligné','Voir aujourd\'hui'][n+1];if(n<0)wsay('Trouve la dalle','Au milieu de l\'esplanade, face aux tentes, une dalle carrée d\'un mètre est posée seule dans l\'herbe. Mets-toi dessus.');mixV(n<2?1:$('wo').value/100);
  if(n==0)wsay('Première visée','Mets-toi sur l\'esplanade, face aux tentes. Place la croix sur le tout premier poteau de devant, à l\'extrémité gauche des tentes, puis touche le bouton.');
  if(n==1)wsay(FN.slab?'Mets-toi sur la dalle':'Deuxième visée',(FN.slab?'C\'est la dalle carrée isolée, au milieu de l\'esplanade. Face aux tentes, mets la croix sur le poteau juste devant toi.':'Sans changer de place, tourne-toi et place la croix sur le dernier poteau de devant, à l\'extrémité droite des tentes, puis touche le bouton.'));
  if(n==2)wsay('Contrôle','Les tentes de la maquette doivent recouvrir les vraies. S\'il reste un écart, fais glisser l\'image ou ouvre « Réglages ».');
- if(n==3){wsay('Forum, an 10','Marche, le décor te suit. Regarde où tu mets les pieds : les murs et les trous sont bien réels.');winPhase.t=setTimeout(()=>FN.on&&FN.phase==3&&wsay(),9000)}}
+ if(n==3){wsay('Forum, an 10',FN.xs?'Marche, le décor te suit. Regarde où tu mets les pieds : les murs et les trous sont bien réels.':'Tourne sur toi-même pour regarder. Marche ou garde le doigt sur « Avancer » pour te déplacer.');winPhase.t=setTimeout(()=>FN.on&&FN.phase==3&&wsay(),9000)}}
 /* position et cap : deux visées, GPS et boussole, au moindre écart */
 const brg=(u,w,t)=>{const p=F(u,0,w),q=F(t[0],0,t[1]);return Math.atan2(-(q.x-p.x),-(q.z-p.z))};
 function winSolve(){if(FN.slab){FN.pu=PT.u;FN.pw=PT.w;const c0=FN.comp;FN.comp=wrap(brg(PT.u,PT.w,PFA)-FN.aim[1]);FN.user=0;FN.cost=0;winAnc();return}const[a,b]=FN.aim,g=FN.gps&&!FN.far?FN.gps:{u:PT.u,w:PT.w,a:9},sb=.8*Math.PI/180,sc=14*Math.PI/180,sg=Math.max(2.5,g.a);let best=[1e9,g.u,g.w,0],R=Math.max(14,sg*2.6),st=.5;
@@ -952,10 +952,10 @@ function winSolve(){if(FN.slab){FN.pu=PT.u;FN.pw=PT.w;const c0=FN.comp;FN.comp=w
  FN.pu=best[1];FN.pw=best[2];FN.comp=best[3];FN.user=0;FN.cost=best[0];winAnc();return best}
 function onGps(p){const c=p.coords,[u,w]=geoF(c.longitude,c.latitude),a=Math.max(2,c.accuracy||20),n=performance.now(),d=Math.hypot(u-5,w-8);FN.far=d>150+a;let g=FN.gps;if(!g||FN.far)g=FN.gps={u,w,a,P:a*a,t:n};else{g.P+=.35*(n-g.t)/1000;const k=g.P/(g.P+a*a);g.u+=(u-g.u)*k;g.w+=(w-g.w)*k;g.P*=1-k;g.a=Math.max(2,Math.sqrt(g.P));g.t=n;g.raw=a}
  $('wgps').textContent=FN.far?`GPS : forum à ${d>2000?(d/1000).toFixed(1).replace('.',',')+' km':Math.round(d)+' m'}`:`GPS : ± ${Math.round(c.accuracy||0)} m`;
- if(FN.far&&FN.phase<2&&!FN.home){FN.home=true;winSkip();wsay('Essai à distance','Tu n\'es pas au forum : je te place au milieu de l\'esplanade.')}
+ if(FN.far&&FN.phase<2&&!FN.home){FN.home=true;winSkip();wsay('Essai à distance','Tu n\'es pas au forum : je te place au milieu de l\'esplanade. Fais quelques pas, le décor te suit.')}
  if(!FN.far&&FN.phase<2&&FN.phase>=0&&!FN.slab){FN.pu=clamp(g.u,-34,34);FN.pw=clamp(g.w,-11,20)}
  /* sans réalité augmentée : les pas donnent le mouvement, le GPS rattrape doucement la dérive */
- if(!FN.far&&FN.phase>1&&FN.anc&&!FN.xs&&performance.now()-PS.t<2500&&PS.c>5){const x=FN.base[0]+g.u-FN.anc[0]-FN.tu,y=FN.base[1]+g.w-FN.anc[1]-FN.tw,e=Math.hypot(x,y),m=Math.max(3.5,g.a*1.2);if(e>m){const k=.35*(1-m/e);FN.tu=lu(FN.tu+x*k);FN.tw=lw(FN.tw+y*k)}}}
+ if(!FN.far&&FN.phase>1&&FN.anc&&!FN.xs&&performance.now()-PS.t<2500&&PS.c>5&&ADV){const x=FN.base[0]+g.u-FN.anc[0]-FN.tu,y=FN.base[1]+g.w-FN.anc[1]-FN.tw,e=Math.hypot(x,y),m=Math.max(3.5,g.a*1.2);if(e>m){const k=.35*(1-m/e);FN.tu=lu(FN.tu+x*k);FN.tw=lw(FN.tw+y*k)}}}
 const lu=a=>clamp(a,-40,42),lw=a=>clamp(a,-24,42);
 /* compteur de pas : pics d'accélération, compté à partir de quatre pas de suite */
 const PS={m:9.8,v:0,up:false,t:-1e5,c:0,k:0};
@@ -963,19 +963,18 @@ function onMot(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||FN.xs
  if(PS.v>1.1&&!PS.up){PS.up=true;const d=n-PS.t;if(d<280)return;PS.k=d<1100?PS.k+1:1;PS.t=n;const k=PS.k<4?0:PS.k==4?4:1;PS.c+=k;if(k){const y=yawOf(FN.q);if(y!=null){const l=.72*k,x=-Math.sin(y)*l,z=-Math.cos(y)*l;FN.tu=lu(FN.tu+(x-z)*S2);FN.tw=lw(FN.tw+(x+z)*S2)}}}else if(PS.v<.2)PS.up=false}
 /* réalité augmentée du navigateur : position suivie au pas près par la caméra */
 let arOk=false;navigator.xr?.isSessionSupported?.('immersive-ar').then(a=>arOk=a&&!location.search.includes('ra=0')).catch(()=>{});
-const trk=a=>{if(FN.trk!==a){FN.trk=a;$('wxr').hidden=a&&!ADV;$('wxr').textContent=a?'Suivi des pas : actif':'Suivi des pas : balaie lentement le sol avec le téléphone'}};
-async function winXR(){if(!arOk)return false;let x;try{x=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:document.body}});
-  const gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true,antialias:false});x.updateRenderState({baseLayer:new XRWebGLLayer(x,gl,{alpha:true,depth:false,antialias:false,framebufferScaleFactor:.25})});
-  const sp=await x.requestReferenceSpace('local');FN.xs=x;FN.xp=FN.x0=FN.rel=FN.abs=null;FN.xfov=0;FN.trk=null;Qn=Math.min(Qn,.5);Qmax=.6;drops=0;ren.setPixelRatio(Math.max(.8,PR*(.45+.55*Qn)));FN.an=FN.A0=FN.dA=null;FN.anQ=false;$('wxr').hidden=false;trk(false);document.documentElement.classList.add('xr');
-  x.addEventListener('end',()=>{FN.xs=null;Qmax=1;FN.xp=FN.x0=FN.rel=null;FN.seen=0;$('wxr').hidden=true;document.documentElement.classList.remove('xr');$('c').style.opacity='';if(FN.on)winStop();size();requestAnimationFrame(loop)});
-  const fr=(t,f)=>{if(FN.xs!==x)return;x.requestAnimationFrame(fr);gl.bindFramebuffer(gl.FRAMEBUFFER,x.renderState.baseLayer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-   const p=f.getViewerPose(sp);if(p){const v=p.views[0],o=v.transform.orientation,q=v.transform.position,fo=2*Math.atan(1/v.projectionMatrix[5])*180/Math.PI;const qq=new T.Quaternion(o.x,o.y,o.z,o.w),vp=V(q.x,q.y,q.z);
-    if(FN.phase>1&&!FN.anQ&&f.createAnchor&&!p.emulatedPosition){FN.anQ=true;f.createAnchor(new XRRigidTransform({x:q.x,y:q.y,z:q.z}),sp).then(a=>{if(FN.xs===x)FN.an=a}).catch(()=>{})}
-    if(FN.an){const w=f.getPose(FN.an.anchorSpace,sp);if(w){const b=w.transform.orientation,c=w.transform.position,y=2*Math.atan2(b.y,b.w);if(!FN.A0)FN.A0={y,p:V(c.x,c.y,c.z)};FN.dA=[wrap(FN.A0.y-y),V(c.x,c.y,c.z)]}}
-    if(FN.dA&&FN.A0){vp.sub(FN.dA[1]).applyAxisAngle(AY,FN.dA[0]).add(FN.A0.p);qq.premultiply(new T.Quaternion().setFromAxisAngle(AY,FN.dA[0]))}
-    FN.rel=qq;if(!p.emulatedPosition||!FN.xp){FN.xp=vp;if(!FN.x0&&FN.phase>1)winAnc()}trk(!p.emulatedPosition);if(Math.abs(fo-FN.xfov)>.05){FN.xfov=fo;size()}}else trk(false);
-   loop(t)};x.requestAnimationFrame(fr);return true}
- catch(e){FN.err=e.name;FN.xs=null;x?.end?.().catch(()=>{});return false}}
+const trk=a=>{if(FN.xs&&FN.phase==1)$('wm').disabled=!a;if(FN.trk!==a){FN.trk=a;$('wxr').hidden=a&&!ADV;$('wxr').textContent=a?'Suivi des pas : actif':'Bouge doucement le téléphone vers le sol, le temps que la caméra se repère.'}};
+async function winXR(){if(!arOk)return false;let x;const gl=ren.getContext();try{x=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],domOverlay:{root:document.body}});
+  await gl.makeXRCompatible();const ly=new XRWebGLLayer(x,gl,{alpha:true,depth:false,stencil:false,antialias:false,framebufferScaleFactor:.75});x.updateRenderState({baseLayer:ly,depthNear:.15,depthFar:42000});
+  const sp=await x.requestReferenceSpace('local'),rt=new T.WebGLRenderTarget(ly.framebufferWidth,ly.framebufferHeight,{depthBuffer:false,colorSpace:T.SRGBColorSpace,generateMipmaps:false});rt.isXRRenderTarget=true;ren.setRenderTargetFramebuffer(rt,ly.framebuffer);
+  /* la maquette est dessinée dans l'image même de la réalité augmentée : même pose, même instant que la caméra */
+  XL={rt,w:ly.framebufferWidth,h:ly.framebufferHeight,on:false};fnM.uniforms.al.value=0;Qn=.45;Qmax=.6;drops=0;FN.xs=x;FN.xp=FN.x0=FN.rel=FN.abs=null;FN.comp=null;FN.trk=null;$('c').style.opacity=0;$('wxr').hidden=false;trk(false);document.documentElement.classList.add('xr');
+  x.addEventListener('end',()=>{XL=null;FN.xs=null;FN.xp=FN.x0=FN.rel=null;FN.seen=0;Qmax=1;fnM.uniforms.al.value=1;$('wm').disabled=false;$('wxr').hidden=true;document.documentElement.classList.remove('xr');$('c').style.opacity='';if(FN.on)winStop();size();dirty=3;requestAnimationFrame(loop)});
+  let raw=null;const fr=(t,f)=>{if(FN.xs!==x)return;x.requestAnimationFrame(fr);const p=f.getViewerPose(sp);
+   if(p){const v=p.views[0],o=v.transform.orientation,q=v.transform.position,vp=V(q.x,q.y,q.z);FN.rel=new T.Quaternion(o.x,o.y,o.z,o.w);XL.pm=v.projectionMatrix;
+    if(!p.emulatedPosition||!FN.xp){/* un saut de plus de 60 cm en une image est une correction du suivi, pas un pas */if(raw&&FN.x0&&raw.distanceTo(vp)>.6)FN.x0.add(vp).sub(raw);raw=vp;FN.xp=vp.clone();if(!FN.x0&&FN.phase>1)winAnc()}trk(!p.emulatedPosition)}else trk(false);
+   XL.on=true;loop(t);XL&&(XL.on=false)};x.requestAnimationFrame(fr);size();return true}
+ catch(e){FN.err=e.name;XL=null;FN.xs=null;$('c').style.opacity='';x?.end?.().catch(()=>{});return false}}
 function winSkip(){if(FN.slab||!FN.gps||FN.far){FN.pu=PT.u;FN.pw=PT.w}winAnc();FN.user=0;winPhase(3)}
 let lockW=null;async function winWake(){try{lockW=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(FN.on&&!document.hidden)winWake()});
@@ -996,22 +995,25 @@ let strm=null;async function winCam(on){const v=$('vid');if(FN.xs&&on)return;if(
  catch(e){wsay('Caméra indisponible','Autorise la caméra pour ce site dans ton navigateur. La fenêtre fonctionne aussi sans elle.')}}
 const wshow=()=>{const g=FN.gps,d=a=>(a*180/Math.PI).toFixed(1);$('wv').textContent=`u ${FN.pu.toFixed(1)} · w ${FN.pw.toFixed(1)} · h ${(1.62+FN.dy).toFixed(2)} · zoom ${FN.zoom.toFixed(2)} · cap ${d(wrap((FN.comp??0)+FN.user))} · visées ${FN.aim.map(d).join(' / ')||'aucune'} · gps ${g?g.u.toFixed(1)+' / '+g.w.toFixed(1)+' ± '+g.a.toFixed(0):'aucun'}`};
 const wsave=()=>{try{localStorage.setItem(KEY,JSON.stringify({dy:FN.dy,zoom:FN.zoom}))}catch(e){}wshow();size();dirty=2};
+{const b=$('wf'),off=()=>{FN.go=false};b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);FN.go=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=off;b.oncontextmenu=e=>e.preventDefault()}
 $('goW').onclick=winStart;$('wq').onclick=winStop;$('wm').onclick=()=>{const n=FN.phase;if(n<0){FN.slab=true;winPhase(1);return}if(n<2){const y=FN.rel&&yawOf(FN.rel);if(y==null){wsay('Visée impossible','Tiens le téléphone bien droit devant toi, puis réessaie.');return}FN.aim[n]=y;navigator.vibrate?.(40);if(n==1){winSolve();const ok=FN.cost<14;winPhase(ok?3:2);if(!ok)wsay('Visée à refaire ?',FN.slab?'La boussole n\'est pas d\'accord avec ta visée. Si les tentes ne se superposent pas, ouvre « Réglages » puis « Refaire les visées ».':'Les deux visées et le GPS ne concordent pas bien. Touche « Refaire les visées », ou ajuste à la main.')}else winPhase(1);return}if(n==2)winPhase(3);else{eraT=eraT>.5?0:1;$('wm').textContent=eraT>.5?'Voir aujourd\'hui':'Revenir en l\'an 10'}};$('wsk').onclick=()=>{if(FN.phase>1){FN.aim=[];FN.slab=true;$('wg').hidden=true;winPhase(1)}else if(FN.slab){FN.slab=false;winPhase(0)}else winSkip()};$('wr').onclick=()=>{FN.aim=[];$('wg').hidden=true;$('wt').hidden=false;FN.slab=true;winPhase(1);if(!strm)winCam(true)};
 $('wk').onclick=()=>winCam(!strm);$('wo').oninput=e=>mixV(e.target.value/100);$('ws').onclick=()=>{if(FN.phase>2){winPhase(2);$('wg').hidden=false;$('wt').hidden=true}else $('wg').hidden=!$('wg').hidden;$('wt').hidden=!$('wg').hidden;wshow()};$('wgx').onclick=()=>{$('wg').hidden=true;if(FN.phase<3)$('wt').hidden=false};
 $('w0').onclick=()=>{FN.dy=0;FN.zoom=1;FN.user=0;wsave()};$('wc').onclick=()=>navigator.clipboard?.writeText($('wv').textContent).then(()=>{$('wc').textContent='Copié';setTimeout(()=>$('wc').textContent='Copier les valeurs',1500)}).catch(()=>{});
 $('wg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const k=b.dataset.m,f=fwd(cam.quaternion),n=Math.hypot(f.x,f.z)||1,x=f.x/n,z=f.z/n,go=(a,c)=>{FN.pu=clamp(FN.pu+(a-c)*S2*.5,-34,34);FN.pw=clamp(FN.pw+(a+c)*S2*.5,-22,38);winAnc()};
  if(k=='f')go(x,z);if(k=='b')go(-x,-z);if(k=='r')go(-z,x);if(k=='l')go(z,-x);if(k=='u')FN.dy=Math.min(1.5,FN.dy+.1);if(k=='d')FN.dy=Math.max(-1,FN.dy-.1);if(k=='z')FN.zoom=Math.min(1.6,FN.zoom*1.03);if(k=='y')FN.zoom=Math.max(.7,FN.zoom/1.03);wsave()});
 /* glisser : aligne le cap ; sans capteurs, sert à regarder */
-function winDown(e){const c=$('c');let x=e.clientX,y=e.clientY;c.setPointerCapture(e.pointerId);const mv=a=>{if(a.pointerId!=e.pointerId)return;const k=cam.fov*Math.PI/180/innerHeight,dx=(a.clientX-x)*k,dy=(a.clientY-y)*k;x=a.clientX;y=a.clientY;if(FN.rel)FN.user+=dx;else{FN.yaw+=dx;FN.pit=clamp(FN.pit+dy,-1.3,1.4)}},up=()=>{c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up)};c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
+function winDown(e){const c=$('c');let x=e.clientX,y=e.clientY;c.setPointerCapture(e.pointerId);const mv=a=>{if(a.pointerId!=e.pointerId)return;const k=cam.fov*Math.PI/180/innerHeight,dx=(a.clientX-x)*k,dy=(a.clientY-y)*k;x=a.clientX;y=a.clientY;if(FN.rel){if(FN.phase==2)FN.user+=dx}else{FN.yaw+=dx;FN.pit=clamp(FN.pit+dy,-1.3,1.4)}},up=()=>{c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up)};c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
 const WP=[['Le temple',F(0,9,24),'Le temple','Quatre colonnes corinthiennes en façade. Élevé entre 20 av. J.-C. et 10 ap. J.-C., au sud de l\'esplanade.'],['Salles à mosaïques',F(9,3.4,-15),'Le portique nord','Colonnes toscanes, puis des salles aux sols de mosaïque et aux murs peints. C\'est la partie que les tentes protègent aujourd\'hui.'],['Exèdre centrale',F(-1,4.6,-19),'L\'exèdre centrale','Face au temple, deux colonnes de schiste bleu-noir encadraient sans doute une statue impériale.'],['Porte du forum',F(-20,5,24),'La porte du forum','Un escalier monte vers l\'esplanade par l\'une des deux baies. Les murs courbes la relient au temple.']];
 const WB=WP.map(a=>{const b=document.createElement('button');b.textContent=a[0];b.onclick=()=>{clearTimeout(winPhase.t);wsay(a[2],a[3]);winPhase.t=setTimeout(()=>FN.on&&FN.phase>2&&wsay(),12000)};$('wp').append(b);return b});
-const _wq=new T.Quaternion();function winStep(dt){if(FN.phase>1&&FN.xs){if(FN.xp&&FN.x0){const d=FN.xp.clone().sub(FN.x0).applyAxisAngle(AY,(FN.comp??0)+FN.user);FN.pu=lu(FN.base[0]+(d.x-d.z)*S2);FN.pw=lw(FN.base[1]+(d.x+d.z)*S2)}}else if(FN.phase>1&&FN.base){const k=1-Math.exp(-dt*2.5);FN.pu=mix(FN.pu,FN.tu,k);FN.pw=mix(FN.pw,FN.tw,k)}const g=winGround();FN.v=FN.v==null?g:mix(FN.v,g,1-Math.exp(-dt*3));cam.position.set(me.x,FN.v+1.62+FN.dy,me.z);
- if(FN.rel){_wq.setFromAxisAngle(AY,(FN.comp??0)+FN.user).multiply(FN.rel);if(!FN.init){FN.init=1;FN.q.copy(_wq)}FN.q.slerp(_wq,FN.xs?1:1-Math.exp(-dt*45))}else FN.q.setFromEuler(new T.Euler(FN.pit,FN.yaw,0,'YXZ'));
- cam.quaternion.copy(FN.q);cam.updateMatrixWorld();
+const _wq=new T.Quaternion();function winStep(dt){if(FN.phase>1&&FN.xs){if(FN.xp&&FN.x0){const d=FN.xp.clone().sub(FN.x0).applyAxisAngle(AY,(FN.comp??0)+FN.user);FN.pu=lu(FN.base[0]+(d.x-d.z)*S2);FN.pw=lw(FN.base[1]+(d.x+d.z)*S2)}}else if(FN.phase>1&&FN.base){if(FN.go&&FN.phase>2){const f=fwd(FN.q),n=Math.hypot(f.x,f.z);if(n>.2){const l=1.3*Math.min(dt,.1)/n;FN.tu=lu(FN.tu+(f.x-f.z)*l*S2);FN.tw=lw(FN.tw+(f.x+f.z)*l*S2)}}const k=1-Math.exp(-dt*2.5);FN.pu=mix(FN.pu,FN.tu,k);FN.pw=mix(FN.pw,FN.tw,k)}const g=winGround();FN.v=FN.v==null?g:mix(FN.v,g,1-Math.exp(-dt*3));cam.position.set(me.x,FN.v+1.62+FN.dy,me.z);
+ if(FN.rel){_wq.setFromAxisAngle(AY,(FN.comp??0)+FN.user).multiply(FN.rel);if(!FN.init){FN.init=1;FN.q.copy(_wq)}FN.q.slerp(_wq,FN.xs?1:1-Math.exp(-dt*(6+44*Math.min(1,FN.q.angleTo(_wq)/.06))))}else FN.q.setFromEuler(new T.Euler(FN.pit,FN.yaw,0,'YXZ'));
+ cam.quaternion.copy(FN.q);cam.updateMatrixWorld();if(XL?.pm){cam.projectionMatrix.fromArray(XL.pm);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
  const v=V();let used=[];WB.forEach((b,i)=>{v.copy(WP[i][1]).project(cam);let on=FN.phase>2&&era>.6&&v.z<1&&Math.abs(v.x)<.9&&v.y<.55&&v.y>-.45;const x=(v.x+1)/2*innerWidth;let y=(1-v.y)/2*innerHeight;while(on&&used.some(q=>Math.abs(q[0]-x)<150&&Math.abs(q[1]-y)<46))y+=48;b.hidden=!on;if(on){used.push([x,y]);b.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}})}
+
+function winWarm(){const o=[U.uA.value,U.uT.value,A.g.visible,N.g.visible];U.uA.value=1;U.uT.value=1;A.g.visible=N.g.visible=true;ren.setRenderTarget(RT.m);try{ren.compile(scene,cam)}catch(e){}[U.uA.value,U.uT.value,A.g.visible,N.g.visible]=o;ren.setRenderTarget(null)}
 
 $('c').addEventListener('webglcontextrestored',()=>{REB.forEach(f=>f());if(!SB&&!farOK())secours();ren.setPixelRatio(Math.max(.8,PR*(.45+.55*Qn)));size();VS.n=-1;GR.c.x=1e9;acc=cnt=0;dirty=3});
 if(!farOK()||location.hash=='#b')secours();
 window.__t={FN,winOri,cam,get FB(){return SB},farOK,AT,get nY(){return n5.length},folk,CARS,veg,VS,get Qn(){return Qn},set Qn(v){Qn=v},inBat,get era(){return era},VIL,put(i){eraT=era=1;setMode('walk');put(i)},me,hit,ground,joy,F,toF,turn(y,p){yaw=y;pit=p},eye(){$('eye').click()},step,render,halt(){stop=true},set(x){t=x;dirty=3;setMode('film')},cam,setMode,ren,U};
-step(0);render();$('goW').disabled=$('go').disabled=$('gF').disabled=$('gP').disabled=$('gD').disabled=false;$('go').hidden=true;$('goW').textContent='Je suis au forum';$('intro').children[0].textContent='Une fenêtre sur l’an 10';$('intro').children[1].textContent='Au forum du Castellas, à Murviel-lès-Montpellier, lève ton téléphone : il te montre la ville romaine à la place des ruines.';$('go').textContent='Lancer le survol';requestAnimationFrame(loop);
+step(0);render();$('goW').disabled=$('go').disabled=$('gF').disabled=$('gP').disabled=$('gD').disabled=false;$('go').hidden=true;$('goW').textContent='Je suis au forum';$('intro').children[0].textContent='Une fenêtre sur l’an 10';$('intro').children[1].textContent='Au forum du Castellas, à Murviel-lès-Montpellier, lève ton téléphone : il te montre la ville romaine à la place des ruines.';$('go').textContent='Lancer le survol';setTimeout(winWarm,1200);requestAnimationFrame(loop);
 </script></body></html>
